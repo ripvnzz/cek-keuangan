@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cek Kesehatan Keuangan: rapor keuanganmu dalam 2 menit</title>
+<meta name="description" content="Isi penghasilan, pengeluaran, cicilan, dan tabunganmu. Lihat sisa uang bulanan, rasio cicilan, dana darurat, dan langkah berikutnya. Gratis, untuk belajar, dan angkamu tidak dikirim ke mana pun.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cek Kesehatan Keuangan">
+<meta property="og:description" content="Rapor keuanganmu dalam 2 menit. Gratis, dan angkamu tidak dikirim ke mana pun.">
+<meta property="og:url" content="https://ripvnzz.github.io/cek-keuangan/">
+<meta name="theme-color" content="#13261F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313261F'/%3E%3Cpath d='M6 25h6v-5h6v-5h6v-6h2' fill='none' stroke='%237FD1A8' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* Cek Kesehatan Keuangan
+   A household ledger, not a trading app: green-grey paper, one deep green ink, and status colours that
+   always come with an icon and a word. The one bold element is the staircase of five steps, with the
+   reader's current step pulled out. The report and the instruments are plain ledger rows, not cards.
+   System fonts on purpose: nothing loads from other servers, and the page stays fast on cheap phones. */
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --ink:#13261F; --ink2:#53635C; --paper:#F2F5F3; --card:#FFFFFF; --line:#D9E0DC; --hover:#E8EEEA;
+  --ok:#0E7451; --ok-soft:#DDF2E7; --warn:#9C5B00; --warn-soft:#FFF0D6; --bad:#B42318; --bad-soft:#FDE5E2;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
+}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--sans)}
+a{color:inherit;text-underline-offset:3px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+.top{display:flex;align-items:center;gap:10px;padding:16px 0 0;font-weight:800;font-size:1.05rem}
+.top svg{width:26px;height:26px;flex:none}
+h1{font-size:clamp(1.9rem,6.4vw,2.9rem);line-height:1.06;letter-spacing:-.03em;margin:20px 0 10px;max-width:16em}
+.lede{color:var(--ink2);margin:0 0 6px;max-width:40em;font-size:1.05rem}
+.note{font-size:.92rem;color:var(--ink2);margin:0 0 24px;max-width:44em}
+.grid{display:grid;gap:22px}
+@media (min-width:900px){.grid{grid-template-columns:minmax(0,390px) minmax(0,1fr);align-items:start}.jump{display:none!important}}
+
+/* form */
+.form{background:var(--card);border-radius:20px;padding:18px;border:1px solid var(--line)}
+.form h2{font-size:1.15rem;margin:0 0 12px}
+.field{margin:0 0 14px}
+.field label{display:block;font-weight:700;margin-bottom:2px}
+.hint{display:block;color:var(--ink2);font-size:.86rem;margin:0 0 6px;line-height:1.4}
+.money{display:flex;align-items:center;border:2px solid var(--line);border-radius:12px;background:#fff}
+.money:focus-within{border-color:var(--ink)}
+.money span{padding:0 2px 0 12px;color:var(--ink2);font-weight:700}
+.money input{border:0;outline:0;background:transparent;padding:11px 12px 11px 4px;width:100%;min-width:0;font-variant-numeric:tabular-nums;font-size:1.05rem}
+fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}
+legend{font-weight:700;padding:0;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{position:relative;display:block}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.seg span{display:inline-flex;align-items:center;min-height:42px;padding:6px 14px;border:2px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600;font-size:.95rem;line-height:1.25;background:#fff}
+.seg input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+.remember{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;color:var(--ink2);margin:4px 0 16px}
+.remember input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--ink);flex:none}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--ink);background:transparent;border-radius:999px;padding:8px 18px;font-weight:700;cursor:pointer;min-height:44px;text-decoration:none}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary:hover{background:#24423A}
+
+/* result */
+.empty{background:var(--card);border-radius:20px;padding:22px;border:1px dashed #A9B7B0;color:var(--ink2)}
+.empty p{margin:0 0 14px}
+.empty b{color:var(--ink)}
+.now{background:var(--ink);color:#fff;border-radius:22px;padding:20px}
+.now .k{font-size:.92rem;font-weight:600;opacity:.8;margin:0 0 4px}
+.now .big{font-size:clamp(1.45rem,4.4vw,2rem);line-height:1.12;letter-spacing:-.02em;font-weight:800;margin:0 0 8px}
+.now p{margin:0;max-width:40em}
+.stairs{list-style:none;margin:14px 0 8px;padding:0;display:grid;gap:6px}
+.stairs li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--ink2);margin-left:calc(var(--i,0) * 10px)}
+.stairs .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--hover);font-size:.92rem}
+.stairs li.done{color:var(--ink)}
+.stairs li.done .n{background:var(--ok);color:#fff}
+.stairs li.here{border:2px solid var(--ink);color:var(--ink);font-weight:700;padding:15px 12px;box-shadow:0 6px 0 -2px var(--line)}
+.stairs li.here .n{background:var(--ink);color:#fff}
+.stairs .t{line-height:1.35}
+.stairs .t em{display:block;font-style:normal;font-weight:500;font-size:.86rem;color:var(--ink2)}
+.caption{font-size:.86rem;color:var(--ink2);margin:0}
+h2.sec{font-size:1.2rem;margin:28px 0 10px;letter-spacing:-.01em}
+.rapor,.inst{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.row{padding:14px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.rhead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.rhead h3{margin:0;font-size:1rem;flex:1 1 100%}
+.rnum{display:inline-flex;align-items:center;gap:10px}
+@media (min-width:520px){.rhead h3{flex:1 1 auto}}
+.rval{font-size:1.3rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.status{font-size:.78rem;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;display:inline-flex;gap:5px;align-items:center}
+.status svg{width:13px;height:13px}
+.status.sehat{background:var(--ok-soft);color:var(--ok)}
+.status.perhatian{background:var(--warn-soft);color:var(--warn)}
+.status.bahaya{background:var(--bad-soft);color:var(--bad)}
+.bench{font-size:.88rem;color:var(--ink2);margin:4px 0}
+.row .d{margin:0;font-size:.95rem}
+
+/* instruments */
+#instruments{max-width:760px}
+.callout{background:var(--card);border-left:5px solid var(--ink);border-radius:6px 14px 14px 6px;padding:12px 14px;margin:0 0 12px;font-size:.95rem}
+.inst details{border-top:1px solid var(--line)}
+.inst details:first-child{border-top:0}
+.inst summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:14px 46px 14px 16px;cursor:pointer;list-style:none;position:relative;font-weight:700}
+.inst summary::-webkit-details-marker{display:none}
+.inst summary::after{content:"";position:absolute;right:20px;top:50%;width:9px;height:9px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+.inst details[open] summary::after{transform:translateY(-25%) rotate(225deg)}
+.inst summary:hover{background:var(--hover)}
+.inst summary:focus-visible{outline-offset:-3px}
+.iname{flex:1 1 14em}
+.risk{display:inline-flex;align-items:center;gap:8px;font-size:.86rem;color:var(--ink2);font-weight:500}
+.bars{display:inline-flex;gap:3px}
+.bars i{width:18px;height:7px;border-radius:4px;background:var(--line)}
+.bars i.on{background:var(--ink)}
+.inst dl{margin:0;padding:0 16px 16px;font-size:.95rem}
+.inst dt{font-weight:700;margin-top:10px}
+.inst dt:first-child{margin-top:0}
+.inst dd{margin:0}
+footer{color:var(--ink2);font-size:.9rem;padding:28px 0 calc(34px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);margin-top:34px}
+footer p{margin:0 0 8px;max-width:60em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#13261F"/><path d="M6 25h6v-5h6v-5h6v-6h2" fill="none" stroke="#7FD1A8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>Cek Kesehatan Keuangan</header>
+  <main>
+    <h1>Sehat nggak sih keuanganmu? Cek dalam 2 menit.</h1>
+    <p class="lede">Isi beberapa angka bulananmu. Kamu akan dapat rapor sederhana dan satu langkah yang paling penting dikerjakan sekarang.</p>
+    <p class="note">Ini alat belajar, bukan nasihat keuangan atau investasi. Patokannya diambil dari OJK, bank, dan perencana keuangan. Semua dihitung di perangkatmu dan tidak dikirim ke mana pun.</p>
+    <noscript><p class="callout">Alat ini butuh JavaScript untuk menghitung. Nyalakan JavaScript di browsermu, lalu muat ulang halaman ini.</p></noscript>
+
+    <div class="grid">
+      <form class="form" id="form" autocomplete="off" novalidate>
+        <h2>Angka bulananmu</h2>
+        <div class="field"><label for="income">Penghasilan bersih per bulan</label><span class="hint" id="h-income">Uang yang benar-benar kamu terima setelah potongan.</span>
+          <div class="money"><span aria-hidden="true">Rp</span><input id="income" inputmode="numeric" enterkeyhint="next" placeholder="0" aria-describedby="h-income"></div></div>
+        <div class="field"><label for="spend">Pengeluaran rutin per bulan</label><span class="hint" id="h-spend">Makan, kos atau sewa, transport, listrik, pulsa, dan lainnya. Belum termasuk cicilan dan uang yang kamu tabung.</span>
+          <div class="money"><span aria-hidden="true">Rp</span><input id="spend" inputmode="numeric" enterkeyhint="next" placeholder="0" aria-describedby="h-spend"></div></div>
+        <div class="field"><label for="debt">Total cicilan utang per bulan</label><span class="hint" id="h-debt">KPR, motor, kartu kredit, paylater, pinjaman online. Kosongkan kalau tidak ada.</span>
+          <div class="money"><span aria-hidden="true">Rp</span><input id="debt" inputmode="numeric" enterkeyhint="next" placeholder="0" aria-describedby="h-debt"></div></div>
+        <div class="field"><label for="cash">Tabungan yang bisa dipakai kapan saja</label><span class="hint" id="h-cash">Tabungan atau dana darurat. Jangan masukkan investasi yang harganya naik turun.</span>
+          <div class="money"><span aria-hidden="true">Rp</span><input id="cash" inputmode="numeric" enterkeyhint="done" placeholder="0" aria-describedby="h-cash"></div></div>
+        <fieldset><legend>Kondisimu</legend><div class="seg">
+          <label><input type="radio" name="home" value="single" checked><span>Lajang, tanpa tanggungan</span></label>
+          <label><input type="radio" name="home" value="couple"><span>Menikah, belum punya anak</span></label>
+          <label><input type="radio" name="home" value="family"><span>Punya anak atau tanggungan lain</span></label></div></fieldset>
+        <fieldset><legend>Penghasilanmu</legend><div class="seg">
+          <label><input type="radio" name="job" value="fixed" checked><span>Tetap (gaji bulanan)</span></label>
+          <label><input type="radio" name="job" value="variable"><span>Tidak tetap (freelance, usaha, ojol)</span></label></div></fieldset>
+        <fieldset><legend>Punya utang pinjol, kartu kredit, atau paylater yang belum lunas?</legend><div class="seg">
+          <label><input type="radio" name="hi" value="no" checked><span>Tidak</span></label>
+          <label><input type="radio" name="hi" value="yes"><span>Ya</span></label></div></fieldset>
+        <fieldset><legend>Punya jaminan kesehatan, seperti BPJS Kesehatan atau asuransi?</legend><div class="seg">
+          <label><input type="radio" name="ins" value="yes" checked><span>Ya</span></label>
+          <label><input type="radio" name="ins" value="no"><span>Tidak</span></label></div></fieldset>
+        <label class="remember"><input type="checkbox" id="remember"><span>Ingat angkaku di perangkat ini. Kalau tidak dicentang, angkanya hilang saat halaman ditutup.</span></label>
+        <div class="actions"><a class="btn primary jump" href="#result">Lihat rapormu</a><button type="button" class="btn" id="clear">Kosongkan</button></div>
+      </form>
+
+      <section id="result" tabindex="-1" aria-label="Hasil cek keuanganmu"></section>
+    </div>
+    <p id="live" class="sr" aria-live="polite"></p>
+
+    <section id="instruments" aria-labelledby="instH">
+      <h2 class="sec" id="instH">Kenali instrumennya sebelum berinvestasi</h2>
+      <p class="callout">Ini penjelasan umum, bukan saran membeli produk tertentu. Cek izin produk atau perusahaannya di situs OJK, atau tanya Kontak OJK 157. Janji untung pasti atau untung tinggi tanpa risiko adalah ciri investasi bodong. Laporkan ke sipasti.ojk.go.id.</p>
+      <div class="inst" id="inst"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Patokan yang dipakai: dana darurat 3 sampai 6 kali pengeluaran untuk lajang (OJK), 6 sampai 9 kali untuk pasangan tanpa anak, dan 9 sampai 12 kali untuk yang punya anak atau tanggungan (bank dan perencana keuangan). Tabungan minimal 10% dan cicilan maksimal 30% dari penghasilan (OJK, buku Perencanaan Keuangan Keluarga). <a href="https://github.com/ripvnzz/cek-keuangan#sumber">Daftar sumbernya ada di README</a>.</p>
+    <p>Untuk saran yang sesuai kondisimu, konsultasikan dengan perencana keuangan bersertifikat atau penasihat investasi yang berizin OJK.</p>
+    <p><a id="share" href="https://wa.me/">Bagikan alat ini lewat WhatsApp</a></p>
+    <p>Dibuat oleh Fin bersama Claude. Gratis dan open source dengan lisensi MIT. <a href="https://github.com/ripvnzz/cek-keuangan">Lihat kodenya di GitHub</a>.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rp = n => (n < 0 ? "−" : "") + "Rp" + Math.round(Math.abs(n)).toLocaleString("id-ID");
+const pct = n => (Math.round(n * 1000) / 10).toLocaleString("id-ID") + "%";
+const num1 = n => n.toLocaleString("id-ID", { maximumFractionDigits: 1 });
+const digits = s => Number(String(s == null ? "" : s).replace(/\D/g, "").slice(0, 15)) || 0;
+const MONEY = ["income", "spend", "debt", "cash"];
+const CHOICES = ["home", "job", "hi", "ins"];
+const KEY = "ckk.v1";
+const EXAMPLE = { income: 5000000, spend: 3500000, debt: 1000000, cash: 2000000, home: "single", job: "fixed", hi: "yes", ins: "yes" };
+
+/* Benchmarks. The emergency fund is counted in months of (routine spending + installments), because
+   installments still have to be paid when income stops. Fixed income aims for the low end of each
+   range, irregular income for the high end. */
+const EF = { single: [3, 6], couple: [6, 9], family: [9, 12] };
+const SAVE_OK = 0.10, SAVE_GOOD = 0.20, DSR_OK = 0.30, DSR_BAD = 0.40;
+
+function read() {
+  const v = {};
+  MONEY.forEach(k => { v[k] = digits($(k).value); });
+  CHOICES.forEach(n => {
+    const r = [...document.getElementsByName(n)].find(x => x.checked);
+    v[n] = r ? r.value : "";
+  });
+  return v;
+}
+
+function assess(v) {
+  const I = v.income, L = v.spend, D = v.debt, S = v.cash;
+  if (!(I > 0 && L + D > 0)) return { ready: false };
+  const monthly = L + D, surplus = I - monthly, rate = surplus / I, dsr = D / I;
+  const [lo, hi] = EF[v.home] || EF.single;
+  const target = v.job === "variable" ? hi : lo;
+  const months = S / monthly, gap = Math.max(0, target * monthly - S);
+  const ok = [rate >= SAVE_OK, v.ins !== "no", v.hi !== "yes" && dsr <= DSR_OK, months >= target];
+  const first = ok.indexOf(false);
+  return {
+    ready: true, ok, step: first === -1 ? 4 : first,
+    surplus: { value: surplus, rate, status: rate < 0 ? "bahaya" : rate < SAVE_OK ? "perhatian" : "sehat" },
+    dsr: { value: dsr, status: dsr > DSR_BAD ? "bahaya" : dsr > DSR_OK ? "perhatian" : "sehat" },
+    ef: { months, target, lo, hi, gap, monthly,
+          status: months >= target ? "sehat" : months >= 1 ? "perhatian" : "bahaya",
+          reach: surplus > 0 && gap > 0 ? Math.ceil(gap / surplus) : null },
+    debt: { status: v.hi === "yes" ? "bahaya" : "sehat" },
+    cover: { status: v.ins === "no" ? "perhatian" : "sehat" }
+  };
+}
+
+const ICON = {
+  sehat: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>',
+  perhatian: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M7 3h2v6H7zM7 11h2v2H7z"/></svg>',
+  bahaya: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>'
+};
+const LABEL = { sehat: "Sehat", perhatian: "Perlu perhatian", bahaya: "Bahaya" };
+const chip = s => `<span class="status ${s}">${ICON[s]}${LABEL[s]}</span>`;
+const duration = m => m < 24 ? `${m} bulan` : `${num1(Math.round(m / 1.2) / 10)} tahun`;
+const row = (name, val, status, bench, desc) =>
+  `<article class="row"><div class="rhead"><h3>${esc(name)}</h3><span class="rnum"><span class="rval">${esc(val)}</span>${chip(status)}</span></div><p class="bench">${esc(bench)}</p><p class="d">${esc(desc)}</p></article>`;
+
+function steps(v, a) {
+  const s = a.surplus, d = a.dsr, e = a.ef;
+  return [
+    { short: "Sisa uang tiap bulan minimal 10%", title: "Sisihkan minimal 10% penghasilan tiap bulan",
+      why: s.value < 0
+        ? `Pengeluaran dan cicilanmu ${rp(-s.value)} lebih besar dari penghasilan tiap bulan. Ini yang dibereskan dulu: catat pengeluaran selama sebulan, potong yang bukan kebutuhan, atau cari tambahan penghasilan.`
+        : `Sisa uangmu baru ${rp(s.value)}, atau ${pct(s.rate)} dari penghasilan. Naikkan ke minimal ${rp(v.income * SAVE_OK)} sebulan supaya dana darurat dan tujuan lain bisa mulai terkumpul.` },
+    { short: "Punya jaminan kesehatan", title: "Daftar jaminan kesehatan",
+      why: "Satu kali sakit berat bisa menghabiskan tabungan bertahun-tahun. Daftar BPJS Kesehatan dulu sebelum memikirkan investasi." },
+    { short: "Tanpa utang berbunga tinggi, cicilan maksimal 30%", title: "Bereskan utang yang berat",
+      why: v.hi === "yes"
+        ? "Bunga pinjol, kartu kredit, dan paylater biasanya jauh lebih tinggi daripada hasil investasi yang wajar. Lunasi yang bunganya paling tinggi dulu, jangan ambil utang baru, dan tetap sisihkan sedikit untuk dana darurat supaya tidak kembali ke pinjol saat ada kebutuhan mendadak."
+        : `Cicilanmu ${pct(d.value)} dari penghasilan, di atas batas sehat 30%. Tahan dulu cicilan baru dan percepat pelunasan supaya ruang keuanganmu longgar lagi.` },
+    { short: `Dana darurat ${e.target} kali pengeluaran bulanan`, title: `Kumpulkan dana darurat ${e.target} kali pengeluaran bulanan`,
+      why: `Dana daruratmu sekarang cukup untuk ${num1(e.months)} bulan. Kurang ${rp(e.gap)} lagi untuk mencapai ${e.target} bulan.${e.reach ? ` Kalau seluruh sisa uangmu ditabung, target ini tercapai dalam sekitar ${duration(e.reach)}.` : ""} Simpan di tabungan terpisah yang aman dan mudah dicairkan.` },
+    { short: "Belajar investasi sesuai tujuan", title: "Mulai belajar investasi untuk tujuan jangka panjang",
+      why: "Dasar keuanganmu sudah kuat. Tentukan dulu tujuanmu dan kapan uangnya dibutuhkan, lalu pelajari instrumen di bawah sesuai jangka waktunya. Pilih yang resmi dan yang cara kerjanya kamu pahami." }
+  ];
+}
+
+let lastStep = null;
+function render() {
+  const v = read(), a = assess(v), box = $("result");
+  if ($("remember").checked) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+  if (!a.ready) {
+    box.innerHTML = `<div class="empty"><p><b>Rapormu muncul di sini.</b> Isi penghasilan dan pengeluaran bulananmu, atau coba dulu dengan angka contoh.</p><button type="button" class="btn" data-act="example">Isi angka contoh</button></div>`;
+    if (lastStep !== null) { lastStep = null; $("live").textContent = ""; }
+    return;
+  }
+  const S = steps(v, a), here = a.step, s = a.surplus, d = a.dsr, e = a.ef;
+  const ladder = S.map((x, i) => {
+    const done = i < 4 && a.ok[i] && i !== here, cls = i === here ? "here" : done ? "done" : "";
+    const note = i === here ? "Kamu di sini" : done ? "Sudah beres" : "";
+    return `<li class="${cls}" style="--i:${i}"${i === here ? ' aria-current="step"' : ""}><span class="n" aria-hidden="true">${done ? "✓" : i + 1}</span><span class="t">${esc(x.short)}${note ? `<em>${note}</em>` : ""}</span></li>`;
+  }).join("");
+  box.innerHTML = `
+  <div class="now">
+    <h2 class="k">Langkah kamu sekarang</h2>
+    <p class="big">${esc(S[here].title)}</p>
+    <p>${esc(S[here].why)}</p>
+  </div>
+  <ol class="stairs" aria-label="Urutan langkah keuangan">${ladder}</ol>
+  <p class="caption">Ini urutan yang umum dipakai perencana keuangan. Kondisimu bisa butuh urutan yang sedikit berbeda.</p>
+  <h2 class="sec">Rapor keuanganmu</h2>
+  <div class="rapor">
+    ${row("Sisa uang tiap bulan", rp(s.value), s.status,
+      `${pct(s.rate)} dari penghasilan. Patokan: minimal 10%, lebih baik 20%.`,
+      s.status === "bahaya" ? "Kamu memakai lebih banyak dari yang kamu hasilkan. Kekurangannya biasanya ditutup tabungan atau utang."
+      : s.status === "perhatian" ? "Masih positif, tapi tipis. Satu pengeluaran mendadak bisa membuatnya minus."
+      : s.rate < SAVE_GOOD ? "Sudah sehat. Kalau bisa naik ke 20%, tujuanmu tercapai lebih cepat."
+      : "Bagus. Sisa inilah yang membangun dana darurat dan investasimu.")}
+    ${row("Rasio cicilan", pct(d.value), d.status,
+      `Cicilan ${rp(v.debt)} dari penghasilan ${rp(v.income)}. Patokan: maksimal 30%.`,
+      v.debt === 0 ? "Tidak ada cicilan, jadi ruang keuanganmu longgar."
+      : d.status === "bahaya" ? "Lebih dari 40% penghasilan habis untuk cicilan. Ini sudah berat dan rawan gagal bayar."
+      : d.status === "perhatian" ? "Di atas 30%. Tahan dulu cicilan baru."
+      : "Masih di batas sehat.")}
+    ${row("Dana darurat", `${num1(e.months)} bulan`, e.status,
+      `Target untukmu ${e.target} bulan, yaitu ${rp(e.target * e.monthly)}. ` + (v.job === "variable" ? "Penghasilan tidak tetap memakai batas atas." : `Kisaran untuk kondisimu ${e.lo} sampai ${e.hi} bulan.`),
+      e.status === "sehat" ? "Sudah cukup untuk bertahan kalau penghasilan tiba-tiba berhenti."
+      : `Kurang ${rp(e.gap)}. Hitungannya memakai pengeluaran rutin ditambah cicilan, karena cicilan tetap harus dibayar saat penghasilan berhenti.`)}
+    ${row("Utang berbunga tinggi", v.hi === "yes" ? "Ada" : "Tidak ada", a.debt.status,
+      "Pinjol, kartu kredit, dan paylater.",
+      v.hi === "yes" ? "Bunganya biasanya jauh lebih tinggi daripada hasil investasi yang wajar, jadi melunasinya memberi untung yang paling pasti." : "Bagus. Jaga supaya tetap begitu.")}
+    ${row("Jaminan kesehatan", v.ins === "no" ? "Belum ada" : "Ada", a.cover.status,
+      "BPJS Kesehatan atau asuransi kesehatan.",
+      v.ins === "no" ? "Tanpa jaminan kesehatan, biaya rumah sakit bisa menghabiskan dana darurat dalam sekejap." : "Bagus. Pastikan iurannya tidak menunggak supaya tetap aktif.")}
+  </div>`;
+  if (here !== lastStep) { lastStep = here; $("live").textContent = "Langkah kamu sekarang: " + S[here].title; }
+}
+
+/* Instruments: general facts only, never a product pick. */
+const INSTR = [
+  { n: "Tabungan dan deposito bank", r: 1, rl: "rendah",
+    use: "Dana darurat dan tujuan jangka pendek.",
+    safe: "Dijamin LPS sampai Rp2 miliar per nasabah per bank, asal simpanan tercatat di bank, bunganya tidak melebihi Tingkat Bunga Penjaminan LPS, dan kamu tidak merugikan bank.",
+    cash: "Tabungan bisa diambil kapan saja. Deposito dicairkan di akhir jangka waktunya, dan pencairan lebih awal biasanya kena penalti.",
+    check: "Pastikan banknya berizin OJK. Cek Tingkat Bunga Penjaminan terbaru di lps.go.id, karena bunga di atasnya membuat simpananmu bisa tidak dijamin." },
+  { n: "SBN ritel (ORI, SR, SBR, ST)", r: 1, rl: "rendah",
+    use: "Tujuan beberapa tahun ke depan, dengan kupon yang dibayar rutin.",
+    safe: "Pokok dan kuponnya dijamin negara.",
+    cash: "Dibeli saat masa penawaran, mulai Rp1 juta. ORI dan SR bisa dijual sebelum jatuh tempo dengan harga pasar, yang bisa lebih rendah dari harga beli. SBR dan ST tidak bisa diperjualbelikan, jadi cek aturan pencairan awalnya sebelum membeli.",
+    check: "Beli hanya lewat mitra distribusi resmi yang ditunjuk Kementerian Keuangan, seperti bank, perusahaan sekuritas, atau aplikasi yang terdaftar." },
+  { n: "Reksa dana", r: 2, rl: "rendah sampai tinggi, tergantung jenisnya",
+    use: "Reksa dana pasar uang untuk jangka pendek. Pendapatan tetap, campuran, dan saham untuk jangka yang lebih panjang.",
+    safe: "Dikelola Manajer Investasi berizin OJK, tapi nilainya tidak dijamin dan bisa turun, terutama reksa dana saham.",
+    cash: "Umumnya bisa dicairkan, dan uangnya masuk dalam beberapa hari kerja.",
+    check: "Pastikan Manajer Investasi, produk, dan aplikasi penjualnya terdaftar di OJK." },
+  { n: "Emas", r: 2, rl: "sedang",
+    use: "Menjaga nilai uang untuk jangka panjang.",
+    safe: "Tidak dijamin dan tidak memberi bunga. Harganya naik turun, dan ada selisih antara harga beli dan harga jual.",
+    cash: "Bisa dijual kembali kapan saja, tapi selisih harga itu membuatnya kurang cocok untuk jangka pendek.",
+    check: "Beli emas fisik bersertifikat dari penjual resmi. Untuk tabungan atau emas digital, pakai lembaga yang izinnya jelas dan bisa kamu cek." },
+  { n: "Saham", r: 3, rl: "tinggi",
+    use: "Tujuan jangka panjang, kalau kamu siap melihat nilainya turun tajam untuk sementara.",
+    safe: "Tidak dijamin. Harganya bisa naik dan turun besar, kadang dalam sehari.",
+    cash: "Bisa dijual di jam bursa, tapi harganya mungkin sedang rendah saat kamu butuh uang.",
+    check: "Buka rekening hanya di perusahaan sekuritas yang berizin OJK. Waspadai grup atau influencer yang menjanjikan saham pasti naik." },
+  { n: "Kripto", r: 4, rl: "sangat tinggi",
+    use: "Hanya untuk uang yang siap hilang sebagian besar.",
+    safe: "Tidak dijamin. Harganya bisa turun sangat dalam dalam waktu singkat.",
+    cash: "Bisa dijual kapan saja di platformnya, tapi harganya sangat bergejolak.",
+    check: "Sejak 2025 aset kripto diawasi OJK. Pakai hanya pedagang aset kripto yang berizin OJK, dan curigai tawaran kripto dengan untung tetap atau bonus kalau mengajak orang." }
+];
+$("inst").innerHTML = INSTR.map(x => `
+  <details>
+    <summary><span class="iname">${esc(x.n)}</span><span class="risk"><span class="bars" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= x.r ? "on" : ""}"></i>`).join("")}</span><span>Risiko ${esc(x.rl)}</span></span></summary>
+    <dl><dt>Biasanya dipakai untuk</dt><dd>${esc(x.use)}</dd><dt>Dijamin atau tidak</dt><dd>${esc(x.safe)}</dd><dt>Mencairkan</dt><dd>${esc(x.cash)}</dd><dt>Cek legalitasnya</dt><dd>${esc(x.check)}</dd></dl>
+  </details>`).join("");
+
+/* ---------- inputs ---------- */
+function formatMoney(el) {
+  const pos = el.selectionStart == null ? el.value.length : el.selectionStart;
+  const before = el.value.slice(0, pos).replace(/\D/g, "").length;
+  const n = digits(el.value);
+  el.value = n ? n.toLocaleString("id-ID") : "";
+  let p = 0, seen = 0;
+  while (p < el.value.length && seen < before) { if (/\d/.test(el.value[p])) seen++; p++; }
+  try { el.setSelectionRange(p, p); } catch (e) {}
+}
+function fill(v) {
+  MONEY.forEach(k => { $(k).value = v[k] ? Number(v[k]).toLocaleString("id-ID") : ""; });
+  CHOICES.forEach(n => [...document.getElementsByName(n)].forEach(r => { r.checked = r.value === v[n]; }));
+  render();
+}
+MONEY.forEach(k => $(k).addEventListener("input", e => { formatMoney(e.target); render(); }));
+$("form").addEventListener("change", e => {
+  if (e.target.id === "remember" && !e.target.checked) { try { localStorage.removeItem(KEY); } catch (err) {} }
+  render();
+});
+$("form").addEventListener("submit", e => e.preventDefault());
+$("clear").addEventListener("click", () => {
+  $("form").reset();
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  render();
+  $("income").focus();
+});
+$("result").addEventListener("click", e => { if (e.target.closest('[data-act="example"]')) fill(EXAMPLE); });
+$("share").href = "https://wa.me/?text=" + encodeURIComponent("Cek kesehatan keuanganmu dalam 2 menit. Gratis, dan angkamu tidak dikirim ke mana pun: https://ripvnzz.github.io/cek-keuangan/");
+
+(function init() {
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  if (v && typeof v === "object") { $("remember").checked = true; fill(v); } else render();
+})();
+</script>
+</body>
+</html>
